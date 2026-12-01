@@ -1,0 +1,27 @@
+<p id=t>Recording microphone...</p>
+<canvas id=v width=600 height=200></canvas>
+<script>
+navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{
+  let r=new MediaRecorder(s),c=[],a,n=10,ac=new AudioContext(),an=ac.createAnalyser(),
+      d=new Uint8Array(an.fftSize),g=v.getContext('2d'),
+      tick=()=>t.textContent=`Recording microphone... ${n} second${n>1?'s':''} left`;
+  ac.createMediaStreamSource(s).connect(an);
+  onclick=()=>{ac.resume();a&&a.play()};
+  r.ondataavailable=e=>c.push(e.data);
+  r.onstop=()=>{
+    t.textContent='Playing...';
+    a=new Audio(URL.createObjectURL(new Blob(c,{type:c[0].type})));
+    a.loop=true;a.play();
+  };
+  r.start();tick();
+  let iv=setInterval(()=>--n?tick():(clearInterval(iv),r.stop()),1e3);
+  (function draw(){
+    g.clearRect(0,0,600,200);
+    if(r.state!='recording')return;
+    an.getByteTimeDomainData(d);
+    g.beginPath();
+    d.forEach((y,i)=>g.lineTo(i*600/d.length,y*200/256));
+    g.stroke();requestAnimationFrame(draw);
+  })();
+});
+</script>
